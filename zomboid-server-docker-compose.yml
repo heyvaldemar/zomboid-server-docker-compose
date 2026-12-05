@@ -9,7 +9,7 @@
 # client is on it, and a server on any other branch kicks them with a
 # checksum mismatch that reads like a mod problem.
 x-images:
-  zomboid-server: &zomboid-server-image ${ZOMBOID_SERVER_IMAGE_TAG:-danixu86/project-zomboid-dedicated-server:${ZOMBOID_SERVER_IMAGE_VERSION:-42.20.4-release@sha256:a98b0f219f63ad9f08b0658cf77c2c165705ab8d74775fd3db6e50fd6f4961e1}}
+  zomboid-server: &zomboid-server-image ${ZOMBOID_SERVER_IMAGE_TAG:-danixu86/project-zomboid-dedicated-server:${ZOMBOID_SERVER_IMAGE_VERSION:-42.22.2-release@sha256:3721384ba3c2c41406517d465ede18201adfee4bee0a582a2cfb50860ffd60de}}
 
 services:
   zomboid-server:
