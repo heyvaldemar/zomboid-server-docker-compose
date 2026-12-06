@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`danixu86/project-zomboid-dedicated-server:42.20.4-release` moved to `danixu86/project-zomboid-dedicated-server:42.22.2-release`.** The freshness check reported the lag; the deploy job booted the stack on the new image before this landed.
 - **`tests/e2e-start.sh` hands the stand-in its mode by name** (`-e MODE`, the value in docker's environment), as it already did the passwords, so no value is on docker's command line. Tests only.
 
 ## [1.4.0] - 2026-11-14
