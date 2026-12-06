@@ -21,6 +21,13 @@ for n in ADMINPASSWORD RCONPASSWORD PZT_ADMIN_PASSWORD PZT_RCON_PASSWORD; do
   if [ -n "${!n+x}" ]; then echo "$n set, $([ -n "${!n}" ] && echo "with a value" || echo empty)" >> "$out/env"; else echo "$n unset" >> "$out/env"; fi
 done
 : > "$out/answers"
+# What the JVM would be handed: the environment the server is started with,
+# and the one a login shell of the game's user builds (`su - steam` resets it;
+# the image's launcher may go either way).
+# shellcheck disable=SC2016   # the login shell expands it, not this one
+{ echo "env ${JAVA_TOOL_OPTIONS-unset}"
+  echo "login $(runuser -u steam -- env -i HOME=/home/steam bash -lc 'echo "${JAVA_TOOL_OPTIONS-unset}"' 2>/dev/null)"
+} > "$out/jvm"
 if [ "${MODE:-none}" = prompt ]; then
   echo "LOG  : General      f:0 st:1> User 'admin' not found, creating it"
   echo "LOG  : General      f:0 st:1> Enter new administrator password: "

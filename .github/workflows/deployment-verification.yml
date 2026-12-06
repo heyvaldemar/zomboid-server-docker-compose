@@ -229,6 +229,11 @@ jobs:
           docker exec "$cid" cat /proc/net/udp
           exit 1
 
+      - name: The Base64 intrinsic is off in the game's own JVM (Java4Shell, CVE-2026-114938)
+        # Its environment, its log and its JRE's verdict, not the container's
+        # environment: tests/jvm-flag.sh says why.
+        run: tests/jvm-flag.sh "$($COMPOSE ps -q zomboid-server)"
+
       - name: The admin account was made on the console with the password from .env; rcon takes the one in the ini
         # Neither password is on a command line any more, so each is proven
         # where it now lives: the account's stored hash against the planted

@@ -25,6 +25,8 @@
 #   a stop         SIGTERM once the server answers: it is told to quit
 #                    on its console, saves, exits 0, well inside the grace
 #                    period, and its last line reaches docker logs
+#   the JVM flag    -XX:-UseBASE64Intrinsics reaches the server's environment
+#                    and a login shell of the game's user (Java4Shell)
 #   fail closed      no rcon password, a space, a quote, a backslash, a line
 #                    break: exit 1 before the image's entry.sh runs
 #
@@ -85,6 +87,9 @@ grep -qx 'ADMINPASSWORD set, empty' "$W/out/env" && grep -qx 'RCONPASSWORD set, 
 grep -qx 'PZT_ADMIN_PASSWORD unset' "$W/out/env" && grep -qx 'PZT_RCON_PASSWORD unset' "$W/out/env" && pass "and no PZT_ variable" || fail "the image got: $(tr '\n' ' ' < "$W/out/env")"
 n="$(leaked)"
 [ "$n" = 0 ] && grep -q 'pzexe: arg: \*\*\*\*\*\*' <<<"$logs" && grep -q 'RCONPassword=\*\*\*\*\*\*' <<<"$logs" && pass "no value in docker logs; the stand-in's lines are masked" || fail "docker logs: $n lines with a value"
+
+flag='-XX:-UseBASE64Intrinsics'
+[ "$(cat "$W/out/jvm" 2>/dev/null)" = "$(printf 'env %s\nlogin %s' "$flag" "$flag")" ] && pass "the JVM's flag (Java4Shell, CVE-2026-114938): in the environment the server starts with, and in a login shell's" || fail "the JVM's flag: $(tr '\n' '|' < "$W/out/jvm" 2>/dev/null)"
 
 inside "printf 'Public=false\r\nRCONPassword=old\nMaxPlayers=8\n' > /z/Server/servertest.ini"
 run none PZT_ADMIN_PASSWORD="$APW" PZT_RCON_PASSWORD="$RPW"
