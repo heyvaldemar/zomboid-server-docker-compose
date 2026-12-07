@@ -125,7 +125,9 @@ jobs:
         # password in the ini, the admin password answered on the console only
         # when asked, both handed to the image empty, neither in docker logs,
         # and a start refused on a password it could not keep out of them.
-        run: bash tests/e2e-start.sh
+        run: |
+          bash tests/e2e-start.sh
+          FAKE_FIFO=1 bash tests/e2e-start.sh
 
       - name: The refresh never recreates a server it cannot count
         # A fixture answers A2S with two players, three behind the challenge,
