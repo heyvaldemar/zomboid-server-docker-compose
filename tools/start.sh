@@ -32,6 +32,28 @@
 # a player can get printed, a chat line or a name, makes the console receive
 # the password.
 #
+# THE JVM'S BASE64 INTRINSIC IS OFF (Java4Shell, CVE-2026-114938). A bug in
+# HotSpot's C2 compiler's Base64 intrinsic misbehaves on a CPU with AVX-512
+# VBMI. The game runs on the JRE Steam installs for it (jre64), not on one the
+# image ships, so a new image does not fix it; the flag does. The JVM reads
+# JAVA_TOOL_OPTIONS itself and logs "Picked up JAVA_TOOL_OPTIONS". It is
+# exported here, for a server started from this environment, and written to
+# /etc/profile.d too, because a launcher that goes through `su -` or a login
+# shell resets the environment and the flag would never reach the JVM.
+# tests/e2e-start.sh checks both ways in; tests/jvm-flag.sh checks the real
+# JVM's own environment and flags. A value already set is kept, with the flag
+# added to it.
+b64='-XX:-UseBASE64Intrinsics'
+case " ${JAVA_TOOL_OPTIONS:-} " in
+  *" $b64 "*) ;;
+  *) export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$b64" ;;
+esac
+if [ -d /etc/profile.d ]; then
+  printf 'export JAVA_TOOL_OPTIONS=%q\n' "$JAVA_TOOL_OPTIONS" > /etc/profile.d/zz-java-tool-options.sh \
+    && chmod 644 /etc/profile.d/zz-java-tool-options.sh \
+    || echo "start.sh: cannot write /etc/profile.d; the flag reaches the server through its environment only" >&2
+fi
+
 # THE LOGS go through a filter that masks a password the image or the game
 # would print, in case a later image prints one again.
 #
@@ -93,6 +115,22 @@ mkfifo -m 600 "$fifo" || fail "cannot make the console pipe"
 exec 3<>"$fifo" || fail "cannot open the console pipe"
 rm -f "$fifo"
 
+# WHERE THE SERVER READS ITS CONSOLE. Up to image 42.20.4 the image's entry.sh
+# passed its own stdin to the server, so the pipe above was the console. From
+# 42.22.2 its entry.sh makes /tmp/pz-console, holds it open and gives the
+# server that FIFO as stdin, and does not pass its stdin on: a `quit` or a
+# password written to the pipe is never read, a stop ends in SIGKILL (exit 137,
+# no save) and the first start waits for an admin password for ever. So a line
+# goes to that FIFO when there is one, opened read-write, which never blocks,
+# and to the pipe when there is not. tests/e2e-start.sh runs both.
+to_console() {
+  local f=/tmp/pz-console
+  # Only a real FIFO that this script's own user owns: /tmp is shared with the
+  # game's user, and the admin password goes through here. The image creates
+  # the FIFO as root in a sticky /tmp, so the game's user cannot replace it.
+  if [ -p "$f" ] && [ ! -L "$f" ] && [ -O "$f" ]; then printf '%s\n' "$1" 1<>"$f"; else printf '%s\n' "$1" >&3; fi
+}
+
 # Reads the server's output: answers the admin password questions while the
 # server does not yet answer A2S_INFO, masks what the image or the game would
 # print, and passes the rest through as it is.
@@ -104,7 +142,7 @@ console() {
     if [ "$armed" = 1 ] && [ -e "$upfile" ]; then armed=0; apw=""; fi
     if [ "$armed" = 1 ] && [[ $l =~ $question ]]; then
       if [ -n "$apw" ] && [ "$asked" -lt 2 ]; then
-        printf '%s\n' "$apw" >&3
+        to_console "$apw"
         asked=$((asked + 1))
       else
         echo "start.sh: the server asks for an admin password and has none to get (ZOMBOID_SERVER_ADMIN_PASSWORD); it waits here"
@@ -146,7 +184,7 @@ pl=$!
 stop() {
   if [ -e "$upfile" ]; then
     echo "start.sh: stopping: the server is told to save the world and quit"
-    printf 'quit\n' >&3
+    to_console quit
   else
     echo "start.sh: stopping before the server answers: no world is in memory to save yet"
   fi

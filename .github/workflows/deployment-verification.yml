@@ -125,7 +125,9 @@ jobs:
         # password in the ini, the admin password answered on the console only
         # when asked, both handed to the image empty, neither in docker logs,
         # and a start refused on a password it could not keep out of them.
-        run: bash tests/e2e-start.sh
+        run: |
+          bash tests/e2e-start.sh
+          FAKE_FIFO=1 bash tests/e2e-start.sh
 
       - name: The refresh never recreates a server it cannot count
         # A fixture answers A2S with two players, three behind the challenge,
@@ -228,6 +230,11 @@ jobs:
           echo "--- UDP sockets in the container"
           docker exec "$cid" cat /proc/net/udp
           exit 1
+
+      - name: The Base64 intrinsic is off in the game's own JVM (Java4Shell, CVE-2026-114938)
+        # Its environment, its log and its JRE's verdict, not the container's
+        # environment: tests/jvm-flag.sh says why.
+        run: tests/jvm-flag.sh "$($COMPOSE ps -q zomboid-server)"
 
       - name: The admin account was made on the console with the password from .env; rcon takes the one in the ini
         # Neither password is on a command line any more, so each is proven

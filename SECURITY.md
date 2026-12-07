@@ -17,6 +17,10 @@ You can expect an acknowledgment within 7 days. This project does not operate a 
 
 Please do not open public GitHub issues for security reports.
 
+## Known issues in what this template runs
+
+**Java4Shell (CVE-2026-114938), fixed in the next release after v1.4.0.** The game's JVM (the JRE Steam installs for it) can hit a bug in HotSpot's C2 Base64 intrinsic on a CPU with AVX-512 VBMI. `tools/start.sh` sets `JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics` from that release on; earlier tags do not, and a newer image does not change it. Update, or set the flag yourself in the container's environment and in `/etc/profile.d`.
+
 ## Supply chain trust
 
 This repository publishes a deployment template, not a custom software distribution. Upstream images are pinned by `tag@sha256:<digest>` as interpolation defaults in the compose file's `x-images` block, so a plain `git pull` delivers the exact combination this repository has tested. The Pin Freshness workflow re-resolves every pin daily and fails when one has drifted; the Deployment Verification workflow boots the full stack on every change and fails when it breaks. Either one notifies the maintainer. GitHub Actions are pinned by commit SHA.

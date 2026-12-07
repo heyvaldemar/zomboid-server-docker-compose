@@ -6,6 +6,8 @@
 # /fixture/values, which only the test mounts), and writes what it read to
 # /fixture/out.
 #
+# FAKE_FIFO=1   the console is /tmp/pz-console, not this script's stdin
+#
 # MODE=prompt   a world without its admin account: two questions, then a look
 #               for anything more on the console
 # MODE=none     a world with its admin account: no question, the same look
@@ -16,11 +18,27 @@
 #               then the server up, then the question in the game's own form,
 #               too late; none may be answered
 out=/fixture/out
+# FAKE_FIFO=1: the console as the image's entry.sh has it from 42.22.2 on. It
+# makes /tmp/pz-console, holds it open, and gives the server that FIFO as its
+# stdin; its own stdin is not passed on. Whatever tools/start.sh writes to the
+# stand-in's stdin is never read, as with the image.
+if [ -n "${FAKE_FIFO:-}" ]; then
+  rm -f /tmp/pz-console; mkfifo /tmp/pz-console
+  exec 4<>/tmp/pz-console
+  exec 0<&4
+fi
 : > "$out/env"
 for n in ADMINPASSWORD RCONPASSWORD PZT_ADMIN_PASSWORD PZT_RCON_PASSWORD; do
   if [ -n "${!n+x}" ]; then echo "$n set, $([ -n "${!n}" ] && echo "with a value" || echo empty)" >> "$out/env"; else echo "$n unset" >> "$out/env"; fi
 done
 : > "$out/answers"
+# What the JVM would be handed: the environment the server is started with,
+# and the one a login shell of the game's user builds (`su - steam` resets it;
+# the image's launcher may go either way).
+# shellcheck disable=SC2016   # the login shell expands it, not this one
+{ echo "env ${JAVA_TOOL_OPTIONS-unset}"
+  echo "login $(runuser -u steam -- env -i HOME=/home/steam bash -lc 'echo "${JAVA_TOOL_OPTIONS-unset}"' 2>/dev/null)"
+} > "$out/jvm"
 if [ "${MODE:-none}" = prompt ]; then
   echo "LOG  : General      f:0 st:1> User 'admin' not found, creating it"
   echo "LOG  : General      f:0 st:1> Enter new administrator password: "

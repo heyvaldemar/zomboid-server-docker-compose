@@ -25,8 +25,14 @@
 #   a stop         SIGTERM once the server answers: it is told to quit
 #                    on its console, saves, exits 0, well inside the grace
 #                    period, and its last line reaches docker logs
+#   the JVM flag    -XX:-UseBASE64Intrinsics reaches the server's environment
+#                    and a login shell of the game's user (Java4Shell)
 #   fail closed      no rcon password, a space, a quote, a backslash, a line
 #                    break: exit 1 before the image's entry.sh runs
+#
+# FAKE_FIFO=1 runs the same cases with the console the image's entry.sh has
+# from 42.22.2 on: a FIFO, /tmp/pz-console, that is the server's stdin; the
+# stand-in's own stdin is not read. The CI job runs both.
 #
 # The real server is the game job in .github/workflows/deployment-verification.yml,
 # with tests/secret-probe.sh.
@@ -58,7 +64,7 @@ run() {  # mode, then NAME=value for the environment: runs start.sh with the sta
   # The values go in through the environment of docker itself (export is a
   # builtin, and -e NAME carries no value), as compose hands them over.
   ( export MODE="$mode"; for kv in "$@"; do export "${kv?}"; done; docker run $detach --name "$NAME" --platform linux/amd64 --entrypoint /bin/bash \
-    -e MODE -e SERVERNAME=servertest -e PZT_ADMIN_PASSWORD -e PZT_RCON_PASSWORD \
+    -e MODE -e FAKE_FIFO -e SERVERNAME=servertest -e PZT_ADMIN_PASSWORD -e PZT_RCON_PASSWORD \
     -v "$NAME:/home/steam/Zomboid" \
     -v "$PWD/tools/start.sh:/start.sh:ro" \
     -v "$PWD/tests/fixtures/fake-entry.sh:/server/scripts/entry.sh:ro" \
@@ -71,7 +77,7 @@ run() {  # mode, then NAME=value for the environment: runs start.sh with the sta
 inside() { docker run --rm --platform linux/amd64 -v "$NAME:/z" --entrypoint /bin/sh "$IMAGE" -c "$1"; }
 leaked() { grep -c -F -f "$W/values.grep" <<<"$logs"; }
 
-echo "=== tools/start.sh, in the pinned image, with a stand-in for entry.sh ==="
+echo "=== tools/start.sh, in the pinned image, with a stand-in for entry.sh${FAKE_FIFO:+ (console: the FIFO)} ==="
 echo
 
 run prompt PZT_ADMIN_PASSWORD="$APW" PZT_RCON_PASSWORD="$RPW"
@@ -85,6 +91,9 @@ grep -qx 'ADMINPASSWORD set, empty' "$W/out/env" && grep -qx 'RCONPASSWORD set, 
 grep -qx 'PZT_ADMIN_PASSWORD unset' "$W/out/env" && grep -qx 'PZT_RCON_PASSWORD unset' "$W/out/env" && pass "and no PZT_ variable" || fail "the image got: $(tr '\n' ' ' < "$W/out/env")"
 n="$(leaked)"
 [ "$n" = 0 ] && grep -q 'pzexe: arg: \*\*\*\*\*\*' <<<"$logs" && grep -q 'RCONPassword=\*\*\*\*\*\*' <<<"$logs" && pass "no value in docker logs; the stand-in's lines are masked" || fail "docker logs: $n lines with a value"
+
+flag='-XX:-UseBASE64Intrinsics'
+[ "$(cat "$W/out/jvm" 2>/dev/null)" = "$(printf 'env %s\nlogin %s' "$flag" "$flag")" ] && pass "the JVM's flag (Java4Shell, CVE-2026-114938): in the environment the server starts with, and in a login shell's" || fail "the JVM's flag: $(tr '\n' '|' < "$W/out/jvm" 2>/dev/null)"
 
 inside "printf 'Public=false\r\nRCONPassword=old\nMaxPlayers=8\n' > /z/Server/servertest.ini"
 run none PZT_ADMIN_PASSWORD="$APW" PZT_RCON_PASSWORD="$RPW"
