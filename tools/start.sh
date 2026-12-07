@@ -125,7 +125,10 @@ rm -f "$fifo"
 # and to the pipe when there is not. tests/e2e-start.sh runs both.
 to_console() {
   local f=/tmp/pz-console
-  if [ -p "$f" ]; then printf '%s\n' "$1" 1<>"$f"; else printf '%s\n' "$1" >&3; fi
+  # Only a real FIFO that this script's own user owns: /tmp is shared with the
+  # game's user, and the admin password goes through here. The image creates
+  # the FIFO as root in a sticky /tmp, so the game's user cannot replace it.
+  if [ -p "$f" ] && [ ! -L "$f" ] && [ -O "$f" ]; then printf '%s\n' "$1" 1<>"$f"; else printf '%s\n' "$1" >&3; fi
 }
 
 # Reads the server's output: answers the admin password questions while the
