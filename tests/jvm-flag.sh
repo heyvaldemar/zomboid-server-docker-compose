@@ -40,7 +40,9 @@ if docker logs "$cid" 2>&1 | grep -q 'Picked up JAVA_TOOL_OPTIONS' \
 else
   echo "jvm-flag: NOTE no \"Picked up JAVA_TOOL_OPTIONS\" in docker's logs or the console log (the launcher may not pass the JVM's stderr on)"
 fi
-verdict="$(docker exec -u steam -e "JAVA_TOOL_OPTIONS=$env_value" "$cid" sh -c 'j=$(ls /home/steam/pz-dedicated/jre64/bin/java 2>/dev/null); [ -n "$j" ] || exit 3; "$j" -XX:+PrintFlagsFinal -version 2>/dev/null | grep UseBASE64Intrinsics' 2>&1)"
+# The value goes to docker in its environment and the option names only the
+# variable: a value on the command line is readable by every user with ps.
+verdict="$(JAVA_TOOL_OPTIONS="$env_value" docker exec -u steam -e JAVA_TOOL_OPTIONS "$cid" sh -c 'j=$(ls /home/steam/pz-dedicated/jre64/bin/java 2>/dev/null); [ -n "$j" ] || exit 3; "$j" -XX:+PrintFlagsFinal -version 2>/dev/null | grep UseBASE64Intrinsics' 2>&1)"
 if grep -Eq 'UseBASE64Intrinsics[[:space:]]*=[[:space:]]*false[[:space:]].*\{environment\}' <<<"$verdict"; then
   echo "jvm-flag: PASS the game's java reports UseBASE64Intrinsics = false {environment}"
 else
