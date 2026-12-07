@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`danixu86/project-zomboid-dedicated-server:42.20.4-release` moved to `danixu86/project-zomboid-dedicated-server:42.22.2-release`.** The freshness check reported the lag; the deploy job booted the stack on the new image before this landed.
+
 ### Fixed
 
 - **A test no longer puts a value on docker's command line.** `tests/jvm-flag.sh` passed the JVM option it had read to `docker exec -e NAME=value`, which every user on the host can read with `ps`. The value now travels in the environment and the option names only the variable (the fleet's rule on values in argv).
