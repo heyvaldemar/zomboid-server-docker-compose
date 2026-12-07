@@ -32,6 +32,28 @@
 # a player can get printed, a chat line or a name, makes the console receive
 # the password.
 #
+# THE JVM'S BASE64 INTRINSIC IS OFF (Java4Shell, CVE-2026-114938). A bug in
+# HotSpot's C2 compiler's Base64 intrinsic misbehaves on a CPU with AVX-512
+# VBMI. The game runs on the JRE Steam installs for it (jre64), not on one the
+# image ships, so a new image does not fix it; the flag does. The JVM reads
+# JAVA_TOOL_OPTIONS itself and logs "Picked up JAVA_TOOL_OPTIONS". It is
+# exported here, for a server started from this environment, and written to
+# /etc/profile.d too, because a launcher that goes through `su -` or a login
+# shell resets the environment and the flag would never reach the JVM.
+# tests/e2e-start.sh checks both ways in; tests/jvm-flag.sh checks the real
+# JVM's own environment and flags. A value already set is kept, with the flag
+# added to it.
+b64='-XX:-UseBASE64Intrinsics'
+case " ${JAVA_TOOL_OPTIONS:-} " in
+  *" $b64 "*) ;;
+  *) export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$b64" ;;
+esac
+if [ -d /etc/profile.d ]; then
+  printf 'export JAVA_TOOL_OPTIONS=%q\n' "$JAVA_TOOL_OPTIONS" > /etc/profile.d/zz-java-tool-options.sh \
+    && chmod 644 /etc/profile.d/zz-java-tool-options.sh \
+    || echo "start.sh: cannot write /etc/profile.d; the flag reaches the server through its environment only" >&2
+fi
+
 # THE LOGS go through a filter that masks a password the image or the game
 # would print, in case a later image prints one again.
 #

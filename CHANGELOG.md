@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **HotSpot's Base64 intrinsic is switched off in the game's JVM (Java4Shell, CVE-2026-114938).** A bug in the C2 compiler's Base64 intrinsic shows only on a CPU with AVX-512 VBMI. The game runs on the JRE Steam installs for it (`jre64`), not on one the image ships, so a newer image does not fix it; `tools/start.sh` now sets `JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics`, which the JVM reads itself, in the environment the server starts with and in `/etc/profile.d`, so a launcher that resets the environment through a login shell still hands it over. A `JAVA_TOOL_OPTIONS` you already set is kept, with the flag added. `tests/jvm-flag.sh` runs on the real server in CI and checks the JVM itself: the flag in its `/proc/<pid>/environ`, "Picked up JAVA_TOOL_OPTIONS" in its log, and the game's own java reporting `UseBASE64Intrinsics = false {environment}`; `tests/e2e-start.sh` checks both ways in on the stand-in. Both are red without the fix. The Minecraft template is fixed by its image (itzg 2026.11.1); this template's image cannot carry it.
+
 ### Fixed
 
 - **The secret probe no longer counts a place of blank lines as read.** `collect()` checked that each place (compose logs, command lines, the host's `ps`) was not empty with `-s`, which a file of nothing but line ends passes: a process with an empty command line still ends its line. It now needs one line with something in it, or the probe fails, naming the place. CI only; nothing a deployment runs changes.
