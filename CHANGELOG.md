@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_(no unreleased changes yet)_
+### Fixed
+
+- **A test no longer puts a value on docker's command line.** `tests/jvm-flag.sh` passed the JVM option it had read to `docker exec -e NAME=value`, which every user on the host can read with `ps`. The value now travels in the environment and the option names only the variable (the fleet's rule on values in argv).
 
 ## [1.4.1] - 2026-12-07
 
