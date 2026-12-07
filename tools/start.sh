@@ -115,6 +115,19 @@ mkfifo -m 600 "$fifo" || fail "cannot make the console pipe"
 exec 3<>"$fifo" || fail "cannot open the console pipe"
 rm -f "$fifo"
 
+# WHERE THE SERVER READS ITS CONSOLE. Up to image 42.20.4 the image's entry.sh
+# passed its own stdin to the server, so the pipe above was the console. From
+# 42.22.2 its entry.sh makes /tmp/pz-console, holds it open and gives the
+# server that FIFO as stdin, and does not pass its stdin on: a `quit` or a
+# password written to the pipe is never read, a stop ends in SIGKILL (exit 137,
+# no save) and the first start waits for an admin password for ever. So a line
+# goes to that FIFO when there is one, opened read-write, which never blocks,
+# and to the pipe when there is not. tests/e2e-start.sh runs both.
+to_console() {
+  local f=/tmp/pz-console
+  if [ -p "$f" ]; then printf '%s\n' "$1" 1<>"$f"; else printf '%s\n' "$1" >&3; fi
+}
+
 # Reads the server's output: answers the admin password questions while the
 # server does not yet answer A2S_INFO, masks what the image or the game would
 # print, and passes the rest through as it is.
@@ -126,7 +139,7 @@ console() {
     if [ "$armed" = 1 ] && [ -e "$upfile" ]; then armed=0; apw=""; fi
     if [ "$armed" = 1 ] && [[ $l =~ $question ]]; then
       if [ -n "$apw" ] && [ "$asked" -lt 2 ]; then
-        printf '%s\n' "$apw" >&3
+        to_console "$apw"
         asked=$((asked + 1))
       else
         echo "start.sh: the server asks for an admin password and has none to get (ZOMBOID_SERVER_ADMIN_PASSWORD); it waits here"
@@ -168,7 +181,7 @@ pl=$!
 stop() {
   if [ -e "$upfile" ]; then
     echo "start.sh: stopping: the server is told to save the world and quit"
-    printf 'quit\n' >&3
+    to_console quit
   else
     echo "start.sh: stopping before the server answers: no world is in memory to save yet"
   fi
