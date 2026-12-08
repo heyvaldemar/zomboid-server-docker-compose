@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_(no unreleased changes yet)_
+
+## [1.4.2] - 2026-12-08
+
 ### Changed
 
 - **`danixu86/project-zomboid-dedicated-server:42.20.4-release` moved to `danixu86/project-zomboid-dedicated-server:42.22.2-release`.** The freshness check reported the lag; the deploy job booted the stack on the new image before this landed.
@@ -134,7 +138,8 @@ west stable tag on Docker Hub.
   suite. It deliberately does not boot the game: the first start is a 10 GB
   download.
 
-[Unreleased]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/heyvaldemar/zomboid-server-docker-compose/compare/v1.3.0...v1.3.1
